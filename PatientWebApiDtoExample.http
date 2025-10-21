@@ -1,0 +1,55 @@
+@PatientWebApiDtoExample_HostAddress = http://localhost:5090
+
+### Get all patients
+GET {{PatientWebApiDtoExample_HostAddress}}/api/patients
+Accept: application/json
+
+###
+
+### Get patient by ID (existing)
+GET {{PatientWebApiDtoExample_HostAddress}}/api/patients/1
+Accept: application/json
+
+###
+
+### Get patient by ID (non-existing)
+GET {{PatientWebApiDtoExample_HostAddress}}/api/patients/999
+Accept: application/json
+
+###
+
+### Create new patient (valid)
+POST {{PatientWebApiDtoExample_HostAddress}}/api/patients
+Content-Type: application/json
+
+{
+  "name": "Alice Williams",
+  "birthDate": "1985-03-10",
+  "gender": "F"
+}
+
+###
+
+### Create new patient (invalid - missing name)
+POST {{PatientWebApiDtoExample_HostAddress}}/api/patients
+Content-Type: application/json
+
+{
+  "name": "",
+  "birthDate": "1990-06-15",
+  "gender": "M"
+}
+
+###
+
+### Create new patient (invalid - wrong gender format)
+POST {{PatientWebApiDtoExample_HostAddress}}/api/patients
+Content-Type: application/json
+
+{
+  "name": "Bob Brown",
+  "birthDate": "1995-12-20",
+  "gender": "Male"
+}
+
+###
