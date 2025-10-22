@@ -75,6 +75,10 @@ public class PatientsController : ControllerBase
             newPatient
         );
     }
+
+    // Helper method to expose patient list for cross-controller validation
+    // In production, use shared services or repositories instead
+    internal static List<PatientRecord> GetPatientsStatic() => _patients;
 }
 
 // DTO (Data Transfer Object) for creating new patient (without ID)

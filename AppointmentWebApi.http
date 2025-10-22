@@ -1,0 +1,243 @@
+@baseUrl = http://localhost:5090
+@appointmentsUrl = {{baseUrl}}/api/appointments
+
+###############################################################################
+# APPOINTMENTS API - Control Flow Pattern Testing
+# This file demonstrates testing all four control flow patterns:
+# 1. Query Filtering Chains
+# 2. Guard Clauses & Early Returns
+# 3. Switch Expressions
+# 4. Loop-Based Validation
+###############################################################################
+
+###############################################################################
+# PATTERN #1: QUERY FILTERING CHAINS
+# Testing GET /api/appointments with various filter combinations
+###############################################################################
+
+### Get all appointments (no filters)
+GET {{appointmentsUrl}}
+
+### Filter by patient ID (should return 2 appointments for patient 1)
+GET {{appointmentsUrl}}?patientId=1
+
+### Filter by date (should return appointments on Oct 25, 2025)
+GET {{appointmentsUrl}}?date=2025-10-25
+
+### Filter by status (should return scheduled appointments)
+GET {{appointmentsUrl}}?status=Scheduled
+
+### Combine multiple filters (patient + date)
+GET {{appointmentsUrl}}?patientId=1&date=2025-10-25
+
+### Combine all filters (patient + date + status)
+GET {{appointmentsUrl}}?patientId=1&date=2025-10-25&status=Scheduled
+
+### Test case-insensitive status filter
+GET {{appointmentsUrl}}?status=scheduled
+
+### Test filter with no results (should return 404)
+GET {{appointmentsUrl}}?patientId=999
+
+###############################################################################
+# PATTERN #2: GUARD CLAUSES & EARLY RETURNS
+# Testing GET /api/appointments/{id}
+###############################################################################
+
+### Get appointment by ID - Success case
+GET {{appointmentsUrl}}/1
+
+### Get appointment by ID - Not found (demonstrates guard clause)
+GET {{appointmentsUrl}}/999
+
+### Get appointment to see time categorization (switch expression)
+GET {{appointmentsUrl}}/3
+
+###############################################################################
+# PATTERN #3 & #4: SWITCH EXPRESSIONS + LOOP-BASED VALIDATION
+# Testing POST /api/appointments
+###############################################################################
+
+###  SUCCESS: Create valid appointment
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 1,
+  "appointmentDateTime": "2025-10-26T10:00:00",
+  "status": "Scheduled"
+}
+
+### L FAIL: Patient not found (Guard Clause #1)
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 999,
+  "appointmentDateTime": "2025-10-25T10:00:00",
+  "status": "Scheduled"
+}
+
+### L FAIL: Past appointment (Guard Clause #2)
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 1,
+  "appointmentDateTime": "2024-10-20T10:00:00",
+  "status": "Scheduled"
+}
+
+### L FAIL: Before business hours (Guard Clause #3)
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 1,
+  "appointmentDateTime": "2025-10-26T07:30:00",
+  "status": "Scheduled"
+}
+
+### L FAIL: After business hours (Guard Clause #3)
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 1,
+  "appointmentDateTime": "2025-10-26T17:00:00",
+  "status": "Scheduled"
+}
+
+### L FAIL: Invalid status (Switch Expression)
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 1,
+  "appointmentDateTime": "2025-10-26T10:00:00",
+  "status": "Pending"
+}
+
+### L FAIL: Time conflict with existing appointment (Loop-Based Validation)
+# This conflicts with appointment #1 at 10:00 AM (within 30 minutes)
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 1,
+  "appointmentDateTime": "2025-10-25T10:15:00",
+  "status": "Scheduled"
+}
+
+### L FAIL: Time conflict - 25 minutes before existing appointment
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 1,
+  "appointmentDateTime": "2025-10-25T09:35:00",
+  "status": "Scheduled"
+}
+
+###  SUCCESS: Valid "Completed" status
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 2,
+  "appointmentDateTime": "2025-10-27T09:00:00",
+  "status": "Completed"
+}
+
+###  SUCCESS: Valid "Cancelled" status
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 2,
+  "appointmentDateTime": "2025-10-27T11:00:00",
+  "status": "Cancelled"
+}
+
+###  SUCCESS: No conflict - different patient at same time
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 3,
+  "appointmentDateTime": "2025-10-25T10:00:00",
+  "status": "Scheduled"
+}
+
+###  SUCCESS: No conflict - same patient, but 30+ minutes apart
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 1,
+  "appointmentDateTime": "2025-10-25T11:00:00",
+  "status": "Scheduled"
+}
+
+###############################################################################
+# EDGE CASES & BOUNDARY TESTING
+###############################################################################
+
+### Boundary: Exactly at 8:00 AM (start of business hours) - Should succeed
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 2,
+  "appointmentDateTime": "2025-10-26T08:00:00",
+  "status": "Scheduled"
+}
+
+### Boundary: At 4:59 PM (last valid hour) - Should succeed
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 2,
+  "appointmentDateTime": "2025-10-26T16:59:00",
+  "status": "Scheduled"
+}
+
+### Boundary: Exactly 30 minutes apart - Should succeed (not conflicting)
+POST {{appointmentsUrl}}
+Content-Type: application/json
+
+{
+  "id": 0,
+  "patientId": 2,
+  "appointmentDateTime": "2025-10-25T15:00:00",
+  "status": "Scheduled"
+}
+
+###############################################################################
+# VERIFICATION QUERIES
+# Use these after creating appointments to verify they were added
+###############################################################################
+
+### Verify all appointments created
+GET {{appointmentsUrl}}
+
+### Verify specific patient's appointments
+GET {{appointmentsUrl}}?patientId=1
+
+### Verify appointments on specific date
+GET {{appointmentsUrl}}?date=2025-10-25
